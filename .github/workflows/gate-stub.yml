@@ -28,13 +28,6 @@ jobs:
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Mint the publisher app token (checks:write only)
-        id: publisher
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.GATE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.GATE_APP_PRIVATE_KEY }}
-          permission-checks: write
       - name: Open the pending check and resolve the tip
         id: begin
         env:
@@ -47,34 +40,4 @@ jobs:
             -f 'output[title]=running' -f 'output[summary]=the stub gate is running' --jq '"marker posted by app " + (.app.id|tostring)'
           tip=$(gh api "repos/$GH_REPO/branches/$BASE_REF" --jq .commit.sha)
           echo "base_sha=$tip" >> "$GITHUB_OUTPUT"
-
-  scan:
-    needs: begin
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Check out the pull request as data
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          allow-unsafe-pr-checkout: true # zizmor: ignore[unsafe-checkout]
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: target
-          persist-credentials: false
-      - name: Stub scan (reads marker files as data)
-        env:
-          FORCE_SCANFAIL: ${{ vars.FORCE_SCANFAIL }}
-        run: |
-          mkdir bundle
-          if [ "$FORCE_SCANFAIL" = 1 ]; then echo "scan fails (forced)"; exit 1; fi
-          if [ -e target/SCANFAIL ]; then echo "scan fails"; exit 1; fi
-          if [ -e target/BLOCK ]; then echo failure > bundle/verdict; \
-          elif [ -e target/NEUTRAL ]; then echo neutral > bundle/verdict; \
-          else echo success > bundle/verdict; fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: stub-bundle
-          path: bundle
-          if-no-files-found: error
 
