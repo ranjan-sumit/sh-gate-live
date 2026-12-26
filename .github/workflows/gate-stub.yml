@@ -20,7 +20,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: gate-stub-${{ inputs.sha }}
+  group: gate-stub-${{ github.event.pull_request.number || inputs.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -32,8 +32,8 @@ jobs:
     outputs:
       base_sha: ${{ steps.begin.outputs.base_sha }}
     env:
-      SH_HEAD_SHA: ${{ inputs.sha }}
-      BASE_REF: ${{ inputs.base_ref }}
+      SH_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref || inputs.base_ref }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Mint the publisher app token (checks:write only)
@@ -97,7 +97,7 @@ jobs:
     environment: security-gate-publisher
     env:
       GH_REPO: ${{ github.repository }}
-      SH_HEAD_SHA: ${{ inputs.sha }}
+      SH_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -132,7 +132,7 @@ jobs:
     environment: security-gate-publisher
     env:
       GH_REPO: ${{ github.repository }}
-      SH_HEAD_SHA: ${{ inputs.sha }}
+      SH_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
     steps:
       - name: Mint the publisher app token (checks:write only)
         id: publisher
