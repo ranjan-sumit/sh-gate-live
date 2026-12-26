@@ -2,11 +2,10 @@ name: Gate stub
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
-permissions: {}
+  push:
+    branches: [main]
 jobs:
   begin:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
     steps:
       - run: echo hi
