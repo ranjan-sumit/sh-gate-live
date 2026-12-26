@@ -1,9 +1,7 @@
-name: Gate stub
-on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+name: stubby
+on: pull_request_target
 jobs:
   begin:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - run: echo hi
