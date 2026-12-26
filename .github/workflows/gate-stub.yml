@@ -6,6 +6,8 @@ name: Gate stub
 # marker files in the pull request tree, which the scan job reads as data.
 
 on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       sha:
