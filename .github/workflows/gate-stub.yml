@@ -1,50 +1,9 @@
 name: Gate stub
-
-# A STUB with the same job layout, permissions, environment and token flow as the real gate
-# (begin -> scan -> decide -> finalize). It exists only to measure GitHub's behaviour with a real
-# dedicated GitHub App: it contains no code of the project it imitates. The verdict is decided by
-# marker files in the pull request tree, which the scan job reads as data.
-
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  pull_request_target:
     types: [opened, synchronize, reopened]
-
-permissions: {}
-
-concurrency:
-  group: gate-stub-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   begin:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    environment: security-gate-publisher
-    outputs:
-      base_sha: ${{ steps.begin.outputs.base_sha }}
-    env:
-      SH_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      BASE_REF: ${{ github.event.pull_request.base.ref }}
-      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Mint the publisher app token (checks:write only)
-        id: publisher
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.GATE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.GATE_APP_PRIVATE_KEY }}
-          permission-checks: write
-      - name: Open the pending check and resolve the tip
-        id: begin
-        env:
-          APP_TOKEN: ${{ steps.publisher.outputs.token }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          GH_TOKEN="$APP_TOKEN" gh api -X POST "repos/$GH_REPO/check-runs" \
-            -f name=security-harness/gate -f head_sha="$SH_HEAD_SHA" -f status=in_progress \
-            -f external_id="pending:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
-            -f 'output[title]=running' -f 'output[summary]=the stub gate is running' --jq '"marker posted by app " + (.app.id|tostring)'
-          tip=$(gh api "repos/$GH_REPO/branches/$BASE_REF" --jq .commit.sha)
-          echo "base_sha=$tip" >> "$GITHUB_OUTPUT"
-
+      - run: echo hi
