@@ -73,14 +73,17 @@ jobs:
       - name: Stub scan (reads marker files as data)
         env:
           FORCE_SCANFAIL: ${{ vars.FORCE_SCANFAIL }}
+          FORCE_HANG: ${{ vars.FORCE_HANG }}
         run: |
           mkdir bundle
+          if [ "$FORCE_HANG" = 1 ]; then echo "scan hangs"; sleep 400; fi
           if [ "$FORCE_SCANFAIL" = 1 ]; then echo "scan fails (forced)"; exit 1; fi
           if [ -e target/SCANFAIL ]; then echo "scan fails"; exit 1; fi
           if [ -e target/BLOCK ]; then echo failure > bundle/verdict; \
           elif [ -e target/NEUTRAL ]; then echo neutral > bundle/verdict; \
           else echo success > bundle/verdict; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ vars.FORCE_NOARTIFACT != '1' }}
         with:
           name: stub-bundle
           path: bundle
@@ -107,7 +110,7 @@ jobs:
         id: publisher
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ vars.GATE_APP_CLIENT_ID }}
+          client-id: ${{ vars.BREAK_DECIDE_MINT || vars.GATE_APP_CLIENT_ID }}
           private-key: ${{ secrets.GATE_APP_PRIVATE_KEY }}
           permission-checks: write
       - name: Complete the check
@@ -116,6 +119,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           verdict=$(cat bundle/verdict)
+          if [ "${{ vars.FORCE_PUBHANG }}" = 1 ]; then echo "publication hangs"; sleep 400; fi
           id=$(gh api "repos/$GH_REPO/commits/$SH_HEAD_SHA/check-runs?check_name=security-harness/gate&filter=all" \
             --jq "[.check_runs[] | select(.external_id == \"pending:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT\")][0].id")
           GH_TOKEN="$APP_TOKEN" gh api -X PATCH "repos/$GH_REPO/check-runs/$id" \
@@ -138,7 +142,7 @@ jobs:
         id: publisher
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ vars.GATE_APP_CLIENT_ID }}
+          client-id: ${{ vars.BREAK_FINALIZE_MINT || vars.GATE_APP_CLIENT_ID }}
           private-key: ${{ secrets.GATE_APP_PRIVATE_KEY }}
           permission-checks: write
       - name: Close any check of this run that is still open
@@ -156,3 +160,23 @@ jobs:
           else
             echo "nothing open"
           fi
+
+  confirm:
+    needs: [begin, scan, decide, finalize]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      SH_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
+      GATE_APP_ID: ${{ vars.GATE_APP_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require that THIS run published a success, as the dedicated app
+        run: |
+          c=$(gh api "repos/$GH_REPO/commits/$SH_HEAD_SHA/check-runs?check_name=security-harness/gate&filter=all&per_page=100" \
+            --jq "[.check_runs[] | select(.app.id == ($GATE_APP_ID|tonumber) and (.external_id | startswith(\"final:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:\")))][0].conclusion")
+          echo "this run's published conclusion: ${c:-none}"
+          [ "$c" = success ]
