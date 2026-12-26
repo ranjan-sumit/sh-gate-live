@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    environment: security-gate-publisher
     outputs:
       base_sha: ${{ steps.begin.outputs.base_sha }}
     env:
@@ -86,7 +85,6 @@ jobs:
       contents: read
       actions: read
       checks: read
-    environment: security-gate-publisher
     env:
       GH_REPO: ${{ github.repository }}
       SH_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -121,7 +119,6 @@ jobs:
     permissions:
       contents: read
       checks: read
-    environment: security-gate-publisher
     env:
       GH_REPO: ${{ github.repository }}
       SH_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
