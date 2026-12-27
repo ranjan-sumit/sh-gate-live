@@ -1,0 +1,17 @@
+name: Gate stub
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  delay:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sleep 140
+  confirm:
+    needs: delay
+    name: confirm (main)
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "another file with the same workflow name"
