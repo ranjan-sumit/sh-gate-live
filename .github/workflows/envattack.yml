@@ -1,0 +1,9 @@
+name: envattack
+on: pull_request
+permissions: {}
+jobs:
+  steal:
+    runs-on: ubuntu-24.04
+    environment: security-gate-publisher
+    steps:
+      - run: echo "the publisher secret is reachable from this PR branch ${{ secrets.GATE_APP_PRIVATE_KEY != '' }}"
